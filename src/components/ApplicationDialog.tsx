@@ -105,20 +105,28 @@ const ApplicationDialog = ({ jobId, jobTitle, trigger }: Props) => {
     setSubmitting(true);
     try {
       const fd = new FormData();
-      fd.append("fi-sender-fullName", parsed.data.full_name);
-      fd.append("fi-sender-email", parsed.data.email);
-      if (parsed.data.phone) fd.append("fi-sender-phone", parsed.data.phone);
-      if (parsed.data.message) fd.append("fi-text-message", parsed.data.message);
-      fd.append("fi-text-jobTitle", jobTitle);
-      if (jobId) fd.append("fi-text-jobId", jobId);
-      fd.append("fi-honeypot-website", ""); // Honeypot – Bots füllen es aus
-      fd.append("fi-file-resume", cv);
+      fd.append("full_name", parsed.data.full_name);
+      fd.append("email", parsed.data.email);
+      if (parsed.data.phone) fd.append("phone", parsed.data.phone);
+      if (parsed.data.message) fd.append("message", parsed.data.message);
+      fd.append("job_title", jobTitle);
+      if (jobId) fd.append("job_id", jobId);
+      fd.append("website", ""); // Honeypot – Bots füllen es aus
+      fd.append("cv", cv);
 
       const res = await fetch(APPLICATION_ENDPOINT, {
         method: "POST",
         headers: { Accept: "application/json" },
         body: fd,
       });
+
+      // Wenn das PHP-Skript noch nicht auf Hostinger liegt, kommt HTML/404 zurück.
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "Endpoint nicht erreichbar. Im Lovable-Preview ist das Bewerbungsformular nicht funktionsfähig – das Senden läuft erst auf jahn-projektpartner.de (Hostinger)."
+        );
+      }
 
       const data = await res.json().catch(() => null);
 
