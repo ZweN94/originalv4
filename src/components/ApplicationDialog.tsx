@@ -112,7 +112,7 @@ const ApplicationDialog = ({ jobId, jobTitle, trigger }: Props) => {
         });
       if (uploadError) throw uploadError;
 
-      const { error: insertError } = await supabase
+      const { error: insertError } = await (supabase as any)
         .from("applications")
         .insert({
           job_id: jobId ?? null,
