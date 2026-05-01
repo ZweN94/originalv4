@@ -1,29 +1,33 @@
-# Bewerbungsformular: Hostinger PHP + SMTP
+# Bewerbungsformular: Recruit CRM + Hostinger PHP
 
-Bewerbungsformular läuft direkt auf Hostinger über PHP + PHPMailer + SMTP
-am Postfach `bewerbung@jahn-projektpartner.de`. Kein Forminit, keine
-Lovable Cloud, kein Drittanbieter.
+Bewerbungen laufen primär an Recruit CRM, optional zusätzlich als
+Backup-Mail über Hostinger SMTP.
+
+## Flow
+
+1. Frontend (`ApplicationDialog.tsx`) postet `multipart/form-data`
+   an `/api/bewerbung.php` (Hostinger).
+2. PHP validiert Eingaben + PDF (max 10 MB).
+3. PHP ruft Recruit CRM API auf:
+   - `POST /v1/candidates` – Kandidat anlegen
+   - `POST /v1/candidates/{slug}/resume` – PDF anhängen
+   - `POST /v1/candidates/{slug}/assign/{job_slug}` – Job zuordnen
+4. Optional: Backup-Mail via PHPMailer/SMTP.
+5. JSON-Antwort an Frontend.
+
+## Job-Mapping
+
+Liegt in `public/api/config.php` (Hostinger), nicht in der DB.
+`recruitcrm_job_map`: Supabase-`job_listings.id` → Recruit-CRM-`slug`.
 
 ## Dateien
 
-- `public/api/bewerbung.php` – Endpoint, validiert + sendet Mail mit PDF-Anhang
-- `public/api/config.example.php` – SMTP-Vorlage, auf Hostinger zu `config.php`
-- `public/api/.htaccess` – sperrt config.php, vendor/, PHPMailer/
+- `public/api/bewerbung.php` – Endpoint
+- `public/api/config.example.php` – Vorlage (API-Key, Job-Map, SMTP)
+- `public/api/.htaccess` – Schutz
 - `public/api/README.md` – Setup-Anleitung
-- `src/components/ApplicationDialog.tsx` – postet `multipart/form-data`
-  an `/api/bewerbung.php`
-
-## Hostinger-Setup (einmalig)
-
-1. PHPMailer nach `public_html/api/PHPMailer/` entpacken
-   (oder via Composer in `public_html/api/vendor/`).
-2. `config.example.php` zu `config.php` kopieren, SMTP-Daten eintragen
-   (Host, Port 465/SSL, Benutzer = Postfach-Adresse, Passwort).
-3. `npm run build`, `dist/`-Inhalt nach `public_html/` hochladen.
-   Wichtig: `config.php` beim Update nicht überschreiben.
+- `src/components/ApplicationDialog.tsx` – Frontend, unverändert im Verhalten
 
 ## Was bleibt über Lovable Cloud
 
-Admin-Bereich, Stellenliste (`job_listings`), Kontaktformular und Auth
-laufen weiter über Lovable Cloud. Nur das Bewerbungsformular ist auf
-PHP umgestellt.
+Admin, Stellenliste, Kontaktformular, Auth – unverändert.
