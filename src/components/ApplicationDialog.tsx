@@ -118,15 +118,19 @@ const ApplicationDialog = ({ jobId, jobTitle, trigger }: Props) => {
         body: fd,
       });
 
-      if (!res.ok) {
-        let msg = "Bitte versuche es später erneut.";
-        try {
-          const data = await res.json();
-          if (data?.error) msg = data.error;
-        } catch {
-          // ignore
-        }
-        throw new Error(msg);
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "Bewerbungs-Endpoint nicht erreichbar. Das Formular funktioniert erst nach dem Upload zu Hostinger – im Vorschau-Modus kann nicht getestet werden.",
+        );
+      }
+
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data?.ok) {
+        throw new Error(
+          data?.error || "Bitte versuche es später erneut.",
+        );
       }
 
       setSuccess(true);
