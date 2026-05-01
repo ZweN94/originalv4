@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
 const APPLICATION_ENDPOINT =
-  import.meta.env.VITE_APPLICATION_ENDPOINT || "/api/bewerbung.php";
+  import.meta.env.VITE_FORMINIT_ENDPOINT ||
+  "https://forminit.com/f/pzlxqjb7bp4";
 
 const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB
 

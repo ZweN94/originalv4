@@ -1,35 +1,63 @@
-## Problem
+## Ziel
 
-Im Lovable-Preview hat das Formular einen "Erfolg"-Toast gezeigt, obwohl keine Mail verschickt wurde. Grund:
+Bewerbungsversand läuft über **Forminit Free** statt PHP/Hostinger. Funktioniert sofort im Lovable-Preview UND live auf Hostinger – kein Backend, kein API-Key, keine Edge Function nötig.
 
-- Der PHP-Endpoint `/api/bewerbung.php` läuft nur auf Hostinger, nicht im Lovable-Preview.
-- Wenn das Frontend `POST /api/bewerbung.php` aufruft, antwortet der Lovable-Server mit der `index.html` (SPA-Fallback) und Status `200 OK`.
-- Der Code prüft nur `res.ok` → 200 wird als Erfolg gewertet, obwohl in Wahrheit HTML statt JSON zurückkam.
+**Form-ID:** `pzlxqjb7bp4`
+**Endpoint:** `https://forminit.com/f/pzlxqjb7bp4`
 
-## Lösung
+## Was sich ändert
 
-`ApplicationDialog.tsx` so härten, dass nur eine echte JSON-Antwort mit `{ ok: true }` als Erfolg zählt:
+### `src/components/ApplicationDialog.tsx`
 
-1. Antwort als Text lesen.
-2. `Content-Type` prüfen — wenn nicht `application/json`, klare Fehlermeldung:
-   *"Bewerbungs-Endpoint ist nicht erreichbar. Das Formular funktioniert erst nach dem Upload zu Hostinger. Im Preview kann nicht getestet werden."*
-3. JSON parsen und nur bei `ok: true` Erfolg melden, sonst Fehlerfeld anzeigen.
+`handleSubmit` postet `multipart/form-data` direkt an Forminit. Felder werden auf das Forminit-Schema (`fi-sender-*`, `fi-file-*`) gemappt:
 
-Damit:
-- **Im Preview**: Sofortige, ehrliche Fehlermeldung. Kein irreführender Erfolg.
-- **Live auf Hostinger**: Funktioniert normal, wenn das PHP-Skript korrekt JSON zurückgibt.
+| Aktuelles Feld | Forminit-Feldname |
+|---|---|
+| `full_name` | `fi-sender-fullName` |
+| `email` | `fi-sender-email` |
+| `phone` | `fi-sender-phone` |
+| `message` | `fi-text-message` |
+| `job_title` | `fi-text-jobTitle` |
+| `job_id` | `fi-text-jobId` |
+| `cv` (PDF) | `fi-file-resume` |
+| `website` (Honeypot) | `fi-honeypot-website` |
 
-## Änderungen
+Antwort-Auswertung: Forminit liefert JSON. Bei `2xx` → Erfolgs-Toast. Bei Fehler → Fehler-Toast mit Server-Message. Die aktuelle „Endpoint nicht erreichbar"-Spezialprüfung wird entfernt – die ist nur fürs PHP-Setup nötig gewesen.
 
-- **`src/components/ApplicationDialog.tsx`** — Antwort-Parsing in `handleSubmit` umbauen (rund 10–15 Zeilen).
+Die Frontend-Validierung (Zod, PDF-Pflicht, max 10 MB) bleibt 1:1 erhalten.
 
-Sonst nichts.
+### Konstante für die Endpoint-URL
 
-## Wichtige Erinnerung für dich
+Endpoint wird über `import.meta.env.VITE_FORMINIT_ENDPOINT` mit Fallback auf `https://forminit.com/f/pzlxqjb7bp4` gelesen. Damit kannst du die ID später ohne Code-Änderung tauschen.
 
-Damit die Mail tatsächlich ankommt, sind weiterhin diese Schritte nötig (siehe `public/api/README.md`):
+### Aufräumen (nicht mehr gebraucht)
 
-1. Resend-Account anlegen, Domain `jahn-projektpartner.de` verifizieren (DNS bei Hostinger eintragen).
-2. `RESEND_API_KEY` in hPanel als Environment-Variable setzen.
-3. `npm run build`, dann `dist/`-Inhalt (inkl. `api/`-Ordner!) per FTP nach `public_html/` hochladen.
-4. Auf der echten Hostinger-Domain testen — nicht im Lovable-Preview.
+- `public/api/bewerbung.php` löschen
+- `public/api/.htaccess` löschen
+- `public/api/README.md` löschen
+- `.lovable/plan.md` aktualisieren (Hinweis auf altes PHP-Setup raus)
+
+## Was du in Forminit einstellen musst
+
+1. **Empfänger-Mail:** im Forminit-Dashboard für die Form `pzlxqjb7bp4` als Notification-Adresse `bewerbung@jahn-projektpartner.de` eintragen.
+2. **Allowed Origins / Domains:** `jahn-projektpartner.de` (und ggf. `https://*.lovable.app` fürs Preview-Testen) als erlaubte Origins hinterlegen, damit die Form nicht von fremden Seiten missbraucht werden kann.
+3. **Reply-To:** in Forminit aktivieren, damit `Antworten` direkt zum Bewerber geht (Forminit nutzt dafür automatisch das `fi-sender-email`-Feld).
+4. **Spam-Schutz / Honeypot:** in den Form-Settings aktivieren – wir senden ohnehin ein leeres `fi-honeypot-website`-Feld mit.
+5. **Datei-Limit:** auf max. 10 MB stellen (passt zum Frontend-Limit), Datei-Typen auf `.pdf`.
+
+## Tests nach dem Build
+
+1. **Preview:** Bewerbungs-Dialog öffnen, Daten + PDF eintragen, absenden → Mail sollte innerhalb von Sekunden bei `bewerbung@jahn-projektpartner.de` eintreffen, mit PDF-Anhang und Reply-To.
+2. **Live:** `npm run build`, `dist/`-Inhalt nach Hostinger `public_html/` hochladen. **Kein PHP, keine `.env`, keinen API-Key auf Hostinger nötig.** Auf der echten Domain nochmal eine Test-Bewerbung absenden.
+
+## Wichtig zu wissen (Forminit-Free-Limits)
+
+- **50 Submissions/Monat** – beim Überschreiten greifen Forminits Limits. Bei viel Andrang → Pro-Plan oder Honeypot-Schutz aktiv halten.
+- **50 MB Datei-Speicher gesamt, 30 Tage Archiv** – PDFs werden danach gelöscht. Da die Mails den Anhang enthalten, hast du sie aber dauerhaft im Postfach.
+- **DSGVO:** Forminit-Hinweis in deine Datenschutzerklärung aufnehmen (Datenverarbeitung über Forminit/Drittland-Klausel prüfen).
+
+## Zusammenfassung der Datei-Änderungen
+
+- bearbeitet: `src/components/ApplicationDialog.tsx`
+- gelöscht: `public/api/bewerbung.php`, `public/api/.htaccess`, `public/api/README.md`
+- aktualisiert: `.lovable/plan.md`
