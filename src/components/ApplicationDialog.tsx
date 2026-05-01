@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
 import { Loader2, Upload, CheckCircle2, FileText, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+
+const APPLICATION_ENDPOINT =
+  import.meta.env.VITE_APPLICATION_ENDPOINT || "/api/bewerbung.php";
 
 const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB
 
