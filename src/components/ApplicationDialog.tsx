@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
 import { Loader2, Upload, CheckCircle2, FileText, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+
+const APPLICATION_ENDPOINT =
+  import.meta.env.VITE_APPLICATION_ENDPOINT || "/api/bewerbung.php";
 
 const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -101,29 +103,31 @@ const ApplicationDialog = ({ jobId, jobTitle, trigger }: Props) => {
 
     setSubmitting(true);
     try {
-      const safeName = cv.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `${crypto.randomUUID()}/${safeName}`;
+      const fd = new FormData();
+      fd.append("full_name", parsed.data.full_name);
+      fd.append("email", parsed.data.email);
+      fd.append("phone", parsed.data.phone || "");
+      fd.append("message", parsed.data.message || "");
+      fd.append("job_title", jobTitle);
+      if (jobId) fd.append("job_id", jobId);
+      fd.append("website", ""); // Honeypot – Bots füllen es aus
+      fd.append("cv", cv);
 
-      const { error: uploadError } = await supabase.storage
-        .from("applications")
-        .upload(path, cv, {
-          contentType: "application/pdf",
-          upsert: false,
-        });
-      if (uploadError) throw uploadError;
+      const res = await fetch(APPLICATION_ENDPOINT, {
+        method: "POST",
+        body: fd,
+      });
 
-      const { error: insertError } = await (supabase as any)
-        .from("applications")
-        .insert({
-          job_id: jobId ?? null,
-          job_title: jobTitle,
-          full_name: parsed.data.full_name,
-          email: parsed.data.email,
-          phone: parsed.data.phone || null,
-          message: parsed.data.message || null,
-          cv_path: path,
-        });
-      if (insertError) throw insertError;
+      if (!res.ok) {
+        let msg = "Bitte versuche es später erneut.";
+        try {
+          const data = await res.json();
+          if (data?.error) msg = data.error;
+        } catch {
+          // ignore
+        }
+        throw new Error(msg);
+      }
 
       setSuccess(true);
       toast({
@@ -134,7 +138,8 @@ const ApplicationDialog = ({ jobId, jobTitle, trigger }: Props) => {
       if (import.meta.env.DEV) console.error("Application error:", err);
       toast({
         title: "Fehler beim Senden",
-        description: "Bitte versuche es später erneut.",
+        description:
+          err instanceof Error ? err.message : "Bitte versuche es später erneut.",
         variant: "destructive",
       });
     } finally {
