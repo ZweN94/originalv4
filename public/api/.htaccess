@@ -1,0 +1,13 @@
+# Schutz für /api – nur bewerbung.php darf öffentlich aufgerufen werden.
+
+# Konfig + Vendor + sonstige .php-Dateien sperren
+<FilesMatch "^(config|config\.example)\.php$">
+    Require all denied
+</FilesMatch>
+
+# vendor/ und PHPMailer/ komplett sperren (falls direkt aufgerufen)
+RedirectMatch 403 ^/api/vendor(/.*)?$
+RedirectMatch 403 ^/api/PHPMailer(/.*)?$
+
+# Directory-Listing aus
+Options -Indexes
