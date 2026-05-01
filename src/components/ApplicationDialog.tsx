@@ -15,9 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
-const APPLICATION_ENDPOINT =
-  import.meta.env.VITE_FORMINIT_ENDPOINT ||
-  "https://forminit.com/f/pzlxqjb7bp4";
+// PHP-Endpoint auf Hostinger. Pfad ist relativ -> funktioniert sowohl im
+// Lovable-Preview (404 -> Fehlermeldung) als auch live auf Hostinger.
+const APPLICATION_ENDPOINT = "/api/bewerbung.php";
 
 const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB
 
