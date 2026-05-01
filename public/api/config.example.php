@@ -1,38 +1,49 @@
 <?php
 /**
- * SMTP-Konfiguration für das Bewerbungsformular.
+ * Konfiguration für das Bewerbungsformular.
  *
  * WICHTIG:
- * 1. Kopiere diese Datei auf Hostinger zu  public_html/api/config.php
- * 2. Trage deine echten SMTP-Zugangsdaten ein.
- * 3. Diese Datei NICHT öffentlich machen – die .htaccess sperrt config.php
- *    bereits, aber lade sie nie als config.example.php mit echten Daten hoch.
- *
- * SMTP-Daten findest du in Hostinger -> E-Mails ->
- *   bewerbung@jahn-projektpartner.de -> Konfigurations-Einstellungen.
+ * 1. Auf Hostinger zu  public_html/api/config.php  kopieren.
+ * 2. Echte Werte eintragen.
+ * 3. Diese Datei nie mit echten Daten committen.
  */
 
 return [
-    // SMTP-Server (Hostinger meist: smtp.hostinger.com)
-    'smtp_host'    => 'smtp.hostinger.com',
+    // ====================================================================
+    // Recruit CRM (Pflicht – primärer Empfänger der Bewerbung)
+    // ====================================================================
 
-    // 465 = SSL, 587 = TLS
+    // API-Key aus Recruit CRM: Settings -> API -> Generate API Key
+    'recruitcrm_api_key' => 'DEIN-RECRUIT-CRM-API-KEY',
+
+    // Mapping: Supabase-job_listings.id (UUID)  ->  Recruit-CRM job_slug
+    // Den Slug findest du in Recruit CRM in der Job-URL,
+    // z.B. https://app.recruitcrm.io/v1/jobs/AB12CD34EF  -> 'AB12CD34EF'
+    'recruitcrm_job_map' => [
+        // 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' => 'AB12CD34EF',
+        // weitere Stellen hier ergänzen
+    ],
+
+    // ====================================================================
+    // SMTP-Backup (optional aber empfohlen)
+    // Sendet zusätzlich Mail an dich, falls Recruit CRM mal nicht erreichbar
+    // ist. Auf false setzen, wenn nur Recruit CRM gewünscht ist.
+    // ====================================================================
+    'mail_backup_enabled' => true,
+
+    'smtp_host'    => 'smtp.hostinger.com',
     'smtp_port'    => 465,
     'smtp_secure'  => 'ssl', // 'ssl' für 465, 'tls' für 587
-
-    // SMTP-Login = volle E-Mail-Adresse + Postfach-Passwort
     'smtp_user'    => 'bewerbung@jahn-projektpartner.de',
     'smtp_pass'    => 'DEIN-POSTFACH-PASSWORT',
-
-    // Absender (muss mit smtp_user übereinstimmen, sonst lehnt Hostinger ab)
     'from_email'   => 'bewerbung@jahn-projektpartner.de',
     'from_name'    => 'Bewerbungsformular jahn-projektpartner.de',
-
-    // Empfänger der Bewerbung
     'to_email'     => 'bewerbung@jahn-projektpartner.de',
     'to_name'      => 'Jahn Projektpartner',
 
-    // Erlaubte Origin(s) für CORS – live nur die echte Domain
+    // ====================================================================
+    // CORS – live nur die echte Domain
+    // ====================================================================
     'allowed_origins' => [
         'https://jahn-projektpartner.de',
         'https://www.jahn-projektpartner.de',
